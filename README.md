@@ -6,45 +6,53 @@ Yerel bir proje klasörünü tek uygulamadan GitHub'a yükleyen, web arayüzü v
 
 ---
 
-## 1. İndir ve Kur
+## 1. GitHub Personal Access Token (Classic) Oluşturma
+
+Uygulamanın GitHub hesabınıza erişebilmesi için bir erişim anahtarı (token) oluşturun:
+
+1. GitHub hesabınızda **Settings** (Ayarlar) menüsüne girin ve sol alt kısımdan **Developer settings** seçeneğine tıklayın.
+2. **Personal access tokens > Tokens (classic)** yolunu izleyin.
+3. Sağ üstten **Generate new token > Generate new token (classic)** seçeneğine tıklayın.
+4. **Note** kısmına token için açıklayıcı bir isim yazın (örn. `Proje Yukleyici`).
+5. **Expiration** bölümünden geçerlilik süresini seçin (örn. `90 days`).
+6. **Select scopes** (İzinler) kısmından yetki kutucuklarını işaretleyin:
+   - **Önerilen (en az yetki):** Yalnızca **`repo`** ve **`workflow`** kutucuklarını işaretlemek uygulamanın tüm repo, commit, GitHub Actions ve GitHub Pages işlemleri için yeterlidir.
+   - Tüm kutucukları işaretlerseniz de çalışır; ancak aşağıda belirtilen güvenlik uyarısını dikkate alın.
+7. En alttaki **Generate token** butonuna basın.
+8. Oluşturulan `ghp_...` ile başlayan anahtarı **hemen kopyalayın** (sayfadan ayrıldıktan sonra bir daha görüntülenemez).
+
+---
+
+## 2. Uygulama Kurulumu ve Giriş
 
 En güncel sürümü GitHub Releases sayfasından indirin:
 
 👉 **[En Güncel Sürümü İndir (Releases)](https://github.com/azizali123/github-proje-yukleyici/releases/latest)**
 
-- **Kurulum Sihirbazı (Önerilen):** `GitHub-Proje-Yukleyici-Kurulum-1.0.0.exe` (Türkçe kurulum, yönetici izni gerektirmez, masaüstü kısayolu oluşturur)
-- **Kurulumsuz / Taşınabilir:** `GitHub-Proje-Yukleyici-Portable-1.0.0.exe` veya `GitHub.Proje.Yukleyici-1.0.0-win.zip`
-- **Kaynak Koddan Tek Tıkla:** Repoyu indirip **`Kurulum-Baslat.bat`** dosyasına çift tıklayın (Node.js yoksa kurulum seçeneği sunar).
+1. İndirdiğiniz **`GitHub-Proje-Yukleyici-Kurulum-1.0.0.exe`** (veya `GitHub-Proje-Yukleyici-Setup-1.0.0.exe`) dosyasını çalıştırın.
+   - *Alternatifler:* Kurulumsuz **`GitHub-Proje-Yukleyici-Portable-1.0.0.exe`**, `.zip` arşivi veya kaynak koddan tek tıkla **`Kurulum-Baslat.bat`**.
+2. Kurulum sihirbazında **"Yalnızca benim için"** seçeneğini işaretleyip kurulumu tamamlayın ve uygulamayı başlatın.
+3. Giriş ekranında **"Personal Access Token (Yedek)"** sekmesine geçin.
+4. Kopyaladığınız `ghp_...` token'ını ilgili alana yapıştırıp **"Token ile Giriş Yap"** butonuna tıklayın.
 
 > **Windows 11 Notu:** Bilgisayarınızda *Akıllı Uygulama Denetimi* açıksa imzasız `.exe` dosyası engellenebilir; bu durumda proje klasöründen `Kurulum-Baslat.bat` (veya `npm start`) ile doğrudan çalıştırabilirsiniz.
 
 ---
 
-## 2. GitHub Girişi (En Kolay Yöntem: Classic Token)
-
-Uygulamayı ek ayar yapmadan en hızlı şekilde **Personal Access Token (Classic)** ile kullanabilirsiniz:
-
-1. GitHub hesabınıza girin ve sağ üstteki profil fotoğrafınıza tıklayın → **Settings**
-2. Sol menünün en altından **Developer settings** → **Personal access tokens** → **Tokens (classic)** yolunu açın.
-3. **Generate new token** → **Generate new token (classic)** seçeneğine tıklayın.
-4. **Note** alanına bir isim yazın (örn. `Proje Yukleyici`) ve **Expiration** süresini seçin.
-5. **Select scopes** bölümünde yetki kutucuklarını işaretleyin:
-   - Tüm özelliklerin eksiksiz çalışması için **Select scopes** alanındaki tüm kutucukları işaretleyebilirsiniz.
-   - *(Daha kısıtlı/en az yetki tercih ederseniz yalnızca **`repo`** + **`workflow`** kutucuklarını işaretlemeniz de yeterlidir.)*
-
-> [!WARNING]
-> **Önemli Güvenlik Uyarısı:** **Select scopes** alanındaki tüm kutucukları işaretlemek, GitHub hesabınız üzerinde **tam yetkiye sahip** bir Access Token oluşturur. Bu token'ı kimseyle paylaşmamanız, projelere/dosyalara yapıştırmamanız ve dikkatli kullanmanız önerilir. Token yalnızca cihazınızda Electron `safeStorage` ile şifrelenerek saklanır; loglara ve dosyalara düz metin olarak yazılmaz.
-
-6. Sayfanın en altındaki **Generate token** butonuna tıklayın ve üretilen `ghp_...` kodunu kopyalayın.
-7. Uygulamada **Personal Access Token** sekmesine yapıştırıp **Token ile Giriş Yap** butonuna basın.
-
----
-
-## 3. Kullanım (3 Adım)
+## 3. Proje Yükleme ve Yayınlama
 
 1. **Klasör Seç:** Bilgisayarınızdaki proje klasörünü seçin (proje türü, paket yöneticisi, büyük dosya ve gizli bilgi taraması otomatik yapılır).
 2. **Repo Ayarla & Yükle:** Repo adı ve görünürlüğü (`Public` / `Private`) seçip **GitHub'a Yükle ve Yayınla** butonuna basın.
 3. **Doğrula & Aç:** Yayın tamamlandığında **"Doğrula ve README'ye Ekle"** butonuna basarak sitenin 404 vermediğini doğrulayın, tıklanabilir web bağlantısını `README.md` dosyasına commit edin ve **"Web Arayüzünü Aç"** ile açın.
+
+---
+
+## Güvenlik Notları
+
+> [!WARNING]
+> - **Token Görünürlüğü:** `ghp_...` erişim anahtarınızı kimseyle paylaşmayın ve ekran görüntülerinde/videolarda görünmemesine dikkat edin. Bir anahtar yanlışlıkla görünür hale geldiyse hesap güvenliği için **GitHub > Settings > Developer settings > Personal access tokens > Tokens (classic)** bölümünden ilgili anahtarı hemen **Delete (Sil)** butonuyla iptal edin.
+> - **Gereksiz İzinler:** **Select scopes** alanındaki tüm kutucukları işaretlemek, GitHub hesabınız üzerinde **tam yetkiye sahip** bir Access Token oluşturur. Güvenlik prensibi gereği yalnızca uygulamanın ihtiyaç duyduğu **`repo`** ve **`workflow`** izinlerini vermeniz önerilir.
+> - **Yerel Saklama:** Uygulama, token'ı cihazınızda Electron `safeStorage` ile şifreleyerek saklar; loglara veya düz metin dosyalara yazmaz.
 
 ---
 
