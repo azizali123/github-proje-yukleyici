@@ -458,4 +458,73 @@ export class GitHubApiClient {
     );
     return data ?? [];
   }
+
+  async getFileContent(
+    owner: string,
+    repo: string,
+    filePath: string,
+    ref?: string,
+    signal?: AbortSignal
+  ): Promise<{ sha: string; contentText: string } | null> {
+    const encodedPath = filePath
+      .split('/')
+      .map((seg) => encodeURIComponent(seg))
+      .join('/');
+    const query = ref ? `?ref=${encodeURIComponent(ref)}` : '';
+    try {
+      const { data } = await this.request<{
+        sha: string;
+        content?: string;
+        encoding?: string;
+      }>(
+        'GET',
+        `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}${query}`,
+        undefined,
+        signal
+      );
+      const rawContent = data.content ? data.content.replace(/\n/g, '') : '';
+      const contentText =
+        data.encoding === 'base64' ? Buffer.from(rawContent, 'base64').toString('utf8') : rawContent;
+      return { sha: data.sha, contentText };
+    } catch (err) {
+      if (err instanceof GitHubApiError && err.status === 404) {
+        return null;
+      }
+      throw err;
+    }
+  }
+
+  async putFileContent(
+    owner: string,
+    repo: string,
+    filePath: string,
+    payload: { message: string; contentText: string; sha?: string; branch?: string },
+    signal?: AbortSignal
+  ): Promise<{ commitSha: string; htmlUrl?: string }> {
+    const encodedPath = filePath
+      .split('/')
+      .map((seg) => encodeURIComponent(seg))
+      .join('/');
+    const body: Record<string, string> = {
+      message: payload.message,
+      content: Buffer.from(payload.contentText, 'utf8').toString('base64')
+    };
+    if (payload.sha) body.sha = payload.sha;
+    if (payload.branch) body.branch = payload.branch;
+
+    const { data } = await this.request<{
+      commit?: { sha?: string };
+      content?: { html_url?: string };
+    }>(
+      'PUT',
+      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`,
+      body,
+      signal
+    );
+
+    return {
+      commitSha: data?.commit?.sha ?? '',
+      htmlUrl: data?.content?.html_url
+    };
+  }
 }

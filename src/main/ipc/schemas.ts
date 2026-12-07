@@ -58,7 +58,8 @@ export const cancelUploadSchema = z.object({
 });
 
 export const reverifyProjectSchema = z.object({
-  projectId: z.string().min(1).max(200)
+  projectId: z.string().min(1).max(200),
+  commitToReadme: z.boolean().optional().default(true)
 });
 
 export const openExternalSchema = z.object({

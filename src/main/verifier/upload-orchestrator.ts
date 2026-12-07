@@ -17,6 +17,7 @@ import {
   runPagesApiPrechecks,
   tryEnableWorkflowPagesBeforePush
 } from '../pages-service/pages-enabler';
+import { insertVerifiedWebLinkIntoReadme } from '../pages-service/readme-updater';
 import { BrowserProbeRunner, simulateLocalPages } from './local-simulator';
 import {
   DeployPipelineState,
@@ -78,16 +79,12 @@ function copyDirRecursive(src: string, dest: string): void {
   }
 }
 
-function appendDemoLinkToReadme(projectDir: string, pagesUrl: string): boolean {
+function appendDemoLinkToReadme(projectDir: string, repoName: string, pagesUrl: string): boolean {
   const readmePath = path.join(projectDir, 'README.md');
-  const section = `\n\n## Canlı Demo\n\n[Web Arayüzünü Aç](${pagesUrl})\n`;
-  if (fs.existsSync(readmePath)) {
-    const existing = fs.readFileSync(readmePath, 'utf8');
-    if (existing.includes(pagesUrl)) return false;
-    fs.writeFileSync(readmePath, existing.trimEnd() + section, 'utf8');
-    return true;
-  }
-  fs.writeFileSync(readmePath, `# Proje\n${section}`, 'utf8');
+  const existing = fs.existsSync(readmePath) ? fs.readFileSync(readmePath, 'utf8') : null;
+  const { content, changed } = insertVerifiedWebLinkIntoReadme(existing, repoName, pagesUrl);
+  if (!changed) return false;
+  fs.writeFileSync(readmePath, content, 'utf8');
   return true;
 }
 
@@ -406,18 +403,43 @@ export async function executeUploadJob(params: {
         allWarnings.push(...verification.warnings);
 
         // Section 4.10: ONLY update repo homepage when verified LIVE!
+        let readmeCommittedDuringUpload = false;
         if (verification.status === 'live') {
           await client.updateRepoHomepage(repo.owner.login, repo.name, pagesUrl, signal);
 
-          // Optional opt-in README "Canlı Demo" update (default OFF)
+          // Optional opt-in README clickable link update (default OFF)
           if (input.addReadmeDemoLink === true) {
-            const changed = appendDemoLinkToReadme(input.folderPath, pagesUrl);
+            const changed = appendDemoLinkToReadme(input.folderPath, repo.name, pagesUrl);
             if (changed) {
-              await gitRunner.stageAndCommit(input.folderPath, 'README: Canlı Demo bağlantısı eklendi');
+              await gitRunner.stageAndCommit(input.folderPath, 'docs: doğrulanmış web arayüzü bağlantısı README.md dosyasına eklendi');
               await gitRunner.push(input.folderPath, { remote: 'origin', branch, token, signal });
             }
+            readmeCommittedDuringUpload = true;
           }
         }
+
+        const saved = projectsStore.upsertProject({
+          id: `${repo.owner.login}/${repo.name}`,
+          owner: repo.owner.login,
+          repo: repo.name,
+          localPath: input.folderPath,
+          visibility: repo.private ? 'private' : 'public',
+          lastUploadedAt: new Date().toISOString(),
+          repoUrl: repo.html_url,
+          pagesUrl,
+          verifiedWebUrl: verification.status === 'live' ? pagesUrl : null,
+          readmeLinkCommitted: readmeCommittedDuringUpload,
+          readmeCommittedAt: readmeCommittedDuringUpload ? new Date().toISOString() : null,
+          pagesStatus,
+          pagesMessage: verification?.message,
+          brokenAssets: verification?.brokenAssets ?? [],
+          warnings: Array.from(new Set(allWarnings)),
+          strategy: strategy.strategy,
+          checkSpaDeepLink: detection.router.usesHistoryRouter
+        });
+
+        emit(totalSteps, 'Tamamlandı', 'İşlem tamamlandı.', 'done');
+        return { ok: true, project: saved, verification };
       } else {
         pagesStatus = 'unverified';
       }
@@ -432,6 +454,8 @@ export async function executeUploadJob(params: {
       lastUploadedAt: new Date().toISOString(),
       repoUrl: repo.html_url,
       pagesUrl,
+      verifiedWebUrl: null,
+      readmeLinkCommitted: false,
       pagesStatus,
       pagesMessage: verification?.message,
       brokenAssets: verification?.brokenAssets ?? [],

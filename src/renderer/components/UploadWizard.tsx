@@ -8,6 +8,7 @@ import type {
 } from '../../main/ipc/channels';
 import type { LocalSimulationResult } from '../../main/verifier/local-simulator';
 import type { UploadJobResult, UploadProgressEvent } from '../../main/verifier/upload-orchestrator';
+import type { SavedProjectRecord } from '../../main/store/projects-store';
 import { ErrorBanner } from './ErrorBanner';
 
 interface Props {
@@ -39,6 +40,8 @@ export const UploadWizard: React.FC<Props> = ({ session, onUploadFinished }) => 
   const [jobId, setJobId] = useState<string | null>(null);
   const [progress, setProgress] = useState<UploadProgressEvent | null>(null);
   const [uploadResult, setUploadResult] = useState<UploadJobResult | null>(null);
+  const [currentProject, setCurrentProject] = useState<SavedProjectRecord | null>(null);
+  const [verifyingReadme, setVerifyingReadme] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<IpcErrorShape | null>(null);
 
@@ -117,6 +120,7 @@ export const UploadWizard: React.FC<Props> = ({ session, onUploadFinished }) => 
     setJobId(newJobId);
     setUploading(true);
     setUploadResult(null);
+    setCurrentProject(null);
     setStep(4);
 
     const res = await window.electronApi.startUpload({
@@ -141,9 +145,27 @@ export const UploadWizard: React.FC<Props> = ({ session, onUploadFinished }) => 
       return;
     }
     setUploadResult(res.data);
-    if (res.data.ok) {
+    if (res.data.ok && res.data.project) {
+      setCurrentProject(res.data.project);
       onUploadFinished();
     }
+  };
+
+  const handleVerifyAndCommitReadme = async (): Promise<void> => {
+    if (!currentProject) return;
+    setError(null);
+    setVerifyingReadme(true);
+    const res = await window.electronApi.reverifyProject({
+      projectId: currentProject.id,
+      commitToReadme: true
+    });
+    setVerifyingReadme(false);
+    if (!res.ok || !res.data) {
+      setError(res.error ?? { title: 'Doğrulama Hatası', message: 'Web arayüzü doğrulanıp README.md\'ye eklenemedi.' });
+      return;
+    }
+    setCurrentProject(res.data);
+    onUploadFinished();
   };
 
   const handleCancelUpload = async (): Promise<void> => {
@@ -555,30 +577,52 @@ export const UploadWizard: React.FC<Props> = ({ session, onUploadFinished }) => 
             </div>
           )}
 
-          {uploadResult?.ok && uploadResult.project && (
+          {uploadResult?.ok && currentProject && (
             <div className="alert alert-success" data-testid="upload-success-panel">
               <h3>Yükleme Tamamlandı</h3>
               <p>
-                Repo: <strong>{uploadResult.project.owner}/{uploadResult.project.repo}</strong>
+                Repo: <strong>{currentProject.owner}/{currentProject.repo}</strong>
               </p>
-              {uploadResult.project.pagesMessage && <p>{uploadResult.project.pagesMessage}</p>}
+              {currentProject.pagesMessage && <p>{currentProject.pagesMessage}</p>}
+              {currentProject.readmeLinkCommitted && (currentProject.verifiedWebUrl || currentProject.pagesUrl) && (
+                <p data-testid="step4-readme-committed">
+                  <strong>README.md&apos;ye commit edildi:</strong>{' '}
+                  <code>{currentProject.verifiedWebUrl || currentProject.pagesUrl}</code>
+                </p>
+              )}
               <div className="row" style={{ marginTop: 12 }}>
                 <button
                   type="button"
                   className="btn"
-                  onClick={() => window.electronApi.openExternal({ url: uploadResult.project!.repoUrl })}
+                  onClick={() => window.electronApi.openExternal({ url: currentProject.repoUrl })}
                 >
-                  GitHub'da Aç
+                  GitHub&apos;da Aç
                 </button>
+                {currentProject.strategy !== 'none' && (
+                  <button
+                    type="button"
+                    data-testid="step4-verify-readme-btn"
+                    className="btn btn-primary"
+                    disabled={verifyingReadme}
+                    onClick={handleVerifyAndCommitReadme}
+                  >
+                    {verifyingReadme ? 'Doğrulanıyor ve Commit Ediliyor...' : "Doğrula ve README'ye Ekle"}
+                  </button>
+                )}
                 <button
                   type="button"
                   data-testid="open-web-ui-btn"
                   className="btn btn-success"
-                  disabled={uploadResult.project.pagesStatus !== 'live' || !uploadResult.project.pagesUrl}
-                  onClick={() =>
-                    uploadResult.project?.pagesUrl &&
-                    window.electronApi.openExternal({ url: uploadResult.project.pagesUrl })
+                  disabled={
+                    currentProject.pagesStatus !== 'live' ||
+                    !(currentProject.verifiedWebUrl || currentProject.pagesUrl)
                   }
+                  onClick={() => {
+                    const targetUrl = currentProject.verifiedWebUrl || currentProject.pagesUrl;
+                    if (targetUrl) {
+                      window.electronApi.openExternal({ url: targetUrl });
+                    }
+                  }}
                 >
                   Web Arayüzünü Aç
                 </button>

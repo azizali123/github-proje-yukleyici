@@ -12,6 +12,10 @@ export interface SavedProjectRecord {
   lastUploadedAt: string;
   repoUrl: string;
   pagesUrl: string | null;
+  verifiedWebUrl?: string | null;
+  readmeLinkCommitted?: boolean;
+  readmeCommitSha?: string | null;
+  readmeCommittedAt?: string | null;
   pagesStatus: PagesDeployStatusBadge;
   pagesMessage?: string;
   brokenAssets: BrokenAssetRecord[];

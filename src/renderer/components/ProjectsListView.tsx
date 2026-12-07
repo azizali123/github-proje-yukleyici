@@ -19,6 +19,7 @@ const BADGE_MAP: Record<SavedProjectRecord['pagesStatus'], { label: string; cls:
 export const ProjectsListView: React.FC<Props> = ({ projects, onRefresh }) => {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<IpcErrorShape | null>(null);
+  const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [pendingDomain, setPendingDomain] = useState<{ url: string; hostname: string } | null>(null);
 
   const handleOpenExternal = async (url: string, approveCustomDomain = false): Promise<void> => {
@@ -41,12 +42,18 @@ export const ProjectsListView: React.FC<Props> = ({ projects, onRefresh }) => {
 
   const handleReverify = async (projectId: string): Promise<void> => {
     setError(null);
+    setSuccessNotice(null);
     setBusyId(projectId);
-    const res = await window.electronApi.reverifyProject({ projectId });
+    const res = await window.electronApi.reverifyProject({ projectId, commitToReadme: true });
     setBusyId(null);
     if (!res.ok) {
       setError(res.error ?? { title: 'Doğrulama Hatası', message: 'Site yeniden doğrulanamadı.' });
       return;
+    }
+    if (res.data?.readmeLinkCommitted && (res.data.verifiedWebUrl || res.data.pagesUrl)) {
+      setSuccessNotice(
+        `Doğrulandı ve README.md dosyasına commit edildi: ${res.data.verifiedWebUrl || res.data.pagesUrl}`
+      );
     }
     onRefresh();
   };
@@ -61,6 +68,12 @@ export const ProjectsListView: React.FC<Props> = ({ projects, onRefresh }) => {
       </div>
 
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
+
+      {successNotice && (
+        <div className="alert alert-success" role="status" data-testid="projects-verify-notice">
+          {successNotice}
+        </div>
+      )}
 
       {pendingDomain && (
         <div className="alert alert-warn">
@@ -105,6 +118,17 @@ export const ProjectsListView: React.FC<Props> = ({ projects, onRefresh }) => {
 
               {p.pagesMessage && <p className="muted" style={{ margin: '8px 0' }}>{p.pagesMessage}</p>}
 
+              {p.readmeLinkCommitted && (p.verifiedWebUrl || p.pagesUrl) && (
+                <div
+                  className="alert alert-success"
+                  style={{ marginTop: 8, padding: '8px 12px' }}
+                  data-testid={`card-readme-committed-${p.repo}`}
+                >
+                  <strong>README.md&apos;ye commit edildi:</strong>{' '}
+                  <code>{p.verifiedWebUrl || p.pagesUrl}</code>
+                </div>
+              )}
+
               {p.brokenAssets.length > 0 && (
                 <div className="alert alert-error" style={{ marginTop: 8 }}>
                   <strong>404 Veren Varlıklar ({p.brokenAssets.length}):</strong>
@@ -130,19 +154,23 @@ export const ProjectsListView: React.FC<Props> = ({ projects, onRefresh }) => {
                   type="button"
                   data-testid={`card-open-web-${p.repo}`}
                   className="btn btn-success"
-                  disabled={p.pagesStatus !== 'live' || !p.pagesUrl}
-                  onClick={() => p.pagesUrl && handleOpenExternal(p.pagesUrl)}
+                  disabled={p.pagesStatus !== 'live' || !(p.verifiedWebUrl || p.pagesUrl)}
+                  onClick={() => {
+                    const targetUrl = p.verifiedWebUrl || p.pagesUrl;
+                    if (targetUrl) handleOpenExternal(targetUrl);
+                  }}
                 >
                   Web Arayüzünü Aç
                 </button>
-                {p.pagesUrl && (
+                {p.strategy !== 'none' && (
                   <button
                     type="button"
-                    className="btn"
+                    data-testid={`card-verify-btn-${p.repo}`}
+                    className="btn btn-primary"
                     disabled={busyId === p.id}
                     onClick={() => handleReverify(p.id)}
                   >
-                    {busyId === p.id ? 'Doğrulanıyor...' : 'Yeniden Doğrula'}
+                    {busyId === p.id ? 'Doğrulanıyor ve Commit Ediliyor...' : "Doğrula ve README'ye Ekle"}
                   </button>
                 )}
               </div>

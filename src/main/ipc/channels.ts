@@ -99,7 +99,7 @@ export interface ElectronApiBridge {
   cancelUpload(input: { jobId: string }): Promise<IpcResult<{ cancelled: boolean }>>;
 
   listProjects(): Promise<IpcResult<SavedProjectRecord[]>>;
-  reverifyProject(input: { projectId: string }): Promise<IpcResult<SavedProjectRecord>>;
+  reverifyProject(input: { projectId: string; commitToReadme?: boolean }): Promise<IpcResult<SavedProjectRecord>>;
   openExternal(input: { url: string; approveCustomDomain?: boolean }): Promise<IpcResult<OpenExternalResponse>>;
 
   onUploadProgress(cb: (ev: UploadProgressEvent) => void): () => void;

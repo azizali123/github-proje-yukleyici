@@ -15,7 +15,7 @@ import { detectProject } from '../project-detector/detector';
 import { choosePagesStrategy, computeBasePath } from '../pages-service/strategy';
 import { planSourceConfigPatch } from '../pages-service/workflow-generator';
 import { BrowserProbeRunner, simulateLocalPages } from '../verifier/local-simulator';
-import { verifyLiveDeployment } from '../verifier/post-deploy-verifier';
+import { verifyAndCommitWebLink } from '../pages-service/verify-and-commit-readme';
 import { executeUploadJob } from '../verifier/upload-orchestrator';
 import { ProjectsStore } from '../store/projects-store';
 import { validateExternalUrl } from '../security/url-policy';
@@ -330,45 +330,23 @@ export function registerIpcHandlers(deps: {
 
   ipcMain.handle(IPC_CHANNELS.PROJECT_REVERIFY, async (_e, raw): Promise<IpcResult<unknown>> => {
     try {
-      const { projectId } = reverifyProjectSchema.parse(raw);
+      const { projectId, commitToReadme } = reverifyProjectSchema.parse(raw);
       const project = deps.projectsStore.getProject(projectId);
-      if (!project || !project.pagesUrl) {
+      if (!project) {
         return {
           ok: false,
-          error: { title: 'Proje Bulunamadı', message: 'Doğrulanacak GitHub Pages adresi bulunamadı.' }
+          error: { title: 'Proje Bulunamadı', message: 'Doğrulanacak proje kaydı bulunamadı.' }
         };
       }
       const client = deps.authService.createApiClient();
-      const verification = await verifyLiveDeployment({
-        htmlUrl: project.pagesUrl,
-        getDeployPipelineState: async () => {
-          const pages = await client.getPages(project.owner, project.repo);
-          if (project.strategy === 'workflow') {
-            const runs = await client.listWorkflowRuns(project.owner, project.repo);
-            const latest = runs[0];
-            if (latest && latest.status === 'completed' && latest.conclusion !== 'success') {
-              return { ready: false, failed: true, detail: `Workflow başarısız (${latest.conclusion})` };
-            }
-            return { ready: latest?.conclusion === 'success' || pages?.status === 'built', failed: false, detail: 'Hazır' };
-          }
-          return { ready: pages?.status === 'built', failed: pages?.status === 'errored', detail: pages?.status ?? 'bekleniyor' };
-        },
+      const updated = await verifyAndCommitWebLink({
+        project,
+        client,
+        projectsStore: deps.projectsStore,
         browserCheckRunner: deps.browserCheckRunner,
-        checkSpaDeepLink: project.checkSpaDeepLink,
+        commitToReadme,
         backoffMs: deps.isTestMode ? [50] : [5000, 10000],
         maxWaitMs: deps.isTestMode ? 3000 : 30000
-      });
-
-      if (verification.status === 'live') {
-        await client.updateRepoHomepage(project.owner, project.repo, project.pagesUrl);
-      }
-
-      const updated = deps.projectsStore.upsertProject({
-        ...project,
-        pagesStatus: verification.status,
-        pagesMessage: verification.message,
-        brokenAssets: verification.brokenAssets,
-        warnings: Array.from(new Set([...project.warnings, ...verification.warnings]))
       });
       return { ok: true, data: updated };
     } catch (err) {

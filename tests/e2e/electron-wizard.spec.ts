@@ -41,6 +41,7 @@ test('Electron E2E: security isolation, PAT login, local hidden-BrowserWindow si
   let repoCreated = false;
   let pagesEnabled = false;
   let homepageUpdated = false;
+  let committedReadmeText: string | null = null;
 
   // Mock GitHub REST API server
   const apiServer = http.createServer((req, res) => {
@@ -129,6 +130,32 @@ test('Electron E2E: security isolation, PAT login, local hidden-BrowserWindow si
       });
     }
 
+    if (method === 'GET' && url.pathname === '/repos/e2e-user/static-demo/contents/README.md') {
+      const baseReadme = '# Static Demo\n\n---\n\n## ✨ Öne Çıkan Özellikler\n\n### Detaylar\n';
+      return sendJson(200, {
+        path: 'README.md',
+        sha: 'readme-sha-1',
+        encoding: 'base64',
+        content: Buffer.from(baseReadme, 'utf8').toString('base64')
+      });
+    }
+
+    if (method === 'PUT' && url.pathname === '/repos/e2e-user/static-demo/contents/README.md') {
+      let bodyStr = '';
+      req.on('data', (chunk: Buffer) => {
+        bodyStr += chunk.toString('utf8');
+      });
+      req.on('end', () => {
+        const parsed = JSON.parse(bodyStr) as { content: string };
+        committedReadmeText = Buffer.from(parsed.content, 'base64').toString('utf8');
+        sendJson(200, {
+          commit: { sha: 'commit-readme-e2e' },
+          content: { html_url: 'https://github.com/e2e-user/static-demo/blob/main/README.md' }
+        });
+      });
+      return;
+    }
+
     sendJson(404, { message: `Unhandled ${method} ${url.pathname}` });
   });
 
@@ -196,9 +223,15 @@ test('Electron E2E: security isolation, PAT login, local hidden-BrowserWindow si
     await expect(page.getByTestId('open-web-ui-btn')).toBeEnabled();
     expect(homepageUpdated).toBe(true);
 
-    // 7. Verify Projects list shows "Yayında" badge and enabled "Web Arayüzünü Aç"
+    // 7. Click "Doğrula ve README'ye Ekle" on Step 4 -> commits clickable URL to README.md
+    await page.getByTestId('step4-verify-readme-btn').click();
+    await expect(page.getByTestId('step4-readme-committed')).toContainText(livePagesUrl, { timeout: 15000 });
+    expect(committedReadmeText).toContain(`[${livePagesUrl}](${livePagesUrl})`);
+
+    // 8. Verify Projects list shows "Yayında" badge, README commit notice, and enabled "Web Arayüzünü Aç"
     await page.getByTestId('tab-projects').click();
     await expect(page.getByTestId('pages-badge-static-demo')).toHaveText('Yayında');
+    await expect(page.getByTestId('card-readme-committed-static-demo')).toContainText(livePagesUrl);
     await expect(page.getByTestId('card-open-web-static-demo')).toBeEnabled();
   } finally {
     await app.close();
