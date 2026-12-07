@@ -28,14 +28,15 @@ Uygulamayı ek ayar yapmadan en hızlı şekilde **Personal Access Token (Classi
 2. Sol menünün en altından **Developer settings** → **Personal access tokens** → **Tokens (classic)** yolunu açın.
 3. **Generate new token** → **Generate new token (classic)** seçeneğine tıklayın.
 4. **Note** alanına bir isim yazın (örn. `Proje Yukleyici`) ve **Expiration** süresini seçin.
-5. **Select scopes** bölümünde aşağıdaki tik kutularını işaretleyin:
-   - [x] **`repo`** *(altındaki tüm kutular otomatik işaretlenir — public/private repo oluşturma, kod yükleme ve GitHub Pages için)*
-   - [x] **`workflow`** *(Vite, React, Next.js, Astro gibi derleme gerektiren web projelerini GitHub Actions ile yayınlamak için)*
-   - *Not: Yalnızca herkese açık (public) projeler yükleyecekseniz `repo` yerine yalnızca **`public_repo`** + **`workflow`** kutularını işaretlemeniz yeterlidir.*
+5. **Select scopes** bölümünde yetki kutucuklarını işaretleyin:
+   - Tüm özelliklerin eksiksiz çalışması için **Select scopes** alanındaki tüm kutucukları işaretleyebilirsiniz.
+   - *(Daha kısıtlı/en az yetki tercih ederseniz yalnızca **`repo`** + **`workflow`** kutucuklarını işaretlemeniz de yeterlidir.)*
+
+> [!WARNING]
+> **Önemli Güvenlik Uyarısı:** **Select scopes** alanındaki tüm kutucukları işaretlemek, GitHub hesabınız üzerinde **tam yetkiye sahip** bir Access Token oluşturur. Bu token'ı kimseyle paylaşmamanız, projelere/dosyalara yapıştırmamanız ve dikkatli kullanmanız önerilir. Token yalnızca cihazınızda Electron `safeStorage` ile şifrelenerek saklanır; loglara ve dosyalara düz metin olarak yazılmaz.
+
 6. Sayfanın en altındaki **Generate token** butonuna tıklayın ve üretilen `ghp_...` kodunu kopyalayın.
 7. Uygulamada **Personal Access Token** sekmesine yapıştırıp **Token ile Giriş Yap** butonuna basın.
-
-> Token yalnızca cihazınızda Electron `safeStorage` ile şifrelenerek saklanır; loglara ve dosya içine düz metin olarak yazılmaz.
 
 ---
 
