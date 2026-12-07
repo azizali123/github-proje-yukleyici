@@ -1,6 +1,6 @@
 # GitHub Proje Yükleyici & Pages Otomasyonu
 
-Yerel bir proje klasörünü tek uygulamadan GitHub'a yükleyen, web arayüzü varsa **GitHub Pages** üzerinde 404 hatası olmadan yayınlayan ve doğrulanan tıklanabilir web adresini hem repo ana sayfasına hem `README.md` dosyasına ekleyen Windows masaüstü uygulaması.
+Yerel bir proje klasörünü tek uygulamadan GitHub'a yükleyen, web arayüzü varsa **GitHub Pages** üzerinde canlı olarak yayınlayan ve tıklanabilir web adresini hem repo ana sayfasına hem `README.md` dosyasına ekleyen Windows masaüstü uygulaması.
 
 - **Hiçbir ek kurulum gerekmez:** Bilgisayarda **Node.js, Electron, Git veya Python** kurulu olması şart değildir (çalışma zamanı ve saf JS `isomorphic-git` paketin içine gömülüdür).
 
@@ -43,7 +43,7 @@ En güncel sürümü GitHub Releases sayfasından indirin:
 
 1. **Klasör Seç:** Bilgisayarınızdaki proje klasörünü seçin (proje türü, paket yöneticisi, büyük dosya ve gizli bilgi taraması otomatik yapılır).
 2. **Repo Ayarla & Yükle:** Repo adı ve görünürlüğü (`Public` / `Private`) seçip **GitHub'a Yükle ve Yayınla** butonuna basın.
-3. **Doğrula & Aç:** Yayın tamamlandığında **"Doğrula ve README'ye Ekle"** butonuna basarak sitenin 404 vermediğini doğrulayın, tıklanabilir web bağlantısını `README.md` dosyasına commit edin ve **"Web Arayüzünü Aç"** ile açın.
+3. **Doğrula & Aç:** Yayın tamamlandığında **"Doğrula ve README'ye Ekle"** butonuna basarak canlı sitenin açıldığını doğrulayın, tıklanabilir web bağlantısını `README.md` dosyasına commit edin ve **"Web Arayüzünü Aç"** ile açın.
 
 ---
 
