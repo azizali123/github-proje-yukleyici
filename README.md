@@ -14,6 +14,7 @@ Son kullanıcı bilgisayarında **Node.js, Electron, Git veya Python kurulu olma
 ### Kurulum Seçenekleri
 1. **Türkçe Inno Setup 6 Kurulum Sihirbazı (Önerilen):** GitHub Releases sayfasından `GitHub-Proje-Yukleyici-InnoSetup-1.0.0.exe` dosyasını indirip çalıştırın. Yönetici izni gerektirmeden kurulur; Masaüstü ve Başlat Menüsü kısayollarını otomatik oluşturur.
 2. **NSIS Kurulum Sihirbazı / Taşınabilir Sürüm (Portable):** Alternatif olarak `GitHub-Proje-Yukleyici-Setup-1.0.0.exe`, `GitHub-Proje-Yukleyici-Portable-1.0.0.exe` veya `.zip` paketini kullanabilirsiniz.
+3. https://github.com/azizali123/github-proje-yukleyici/releases/tag/v1.0.3
 
 ---
 
