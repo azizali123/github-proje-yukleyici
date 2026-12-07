@@ -101,4 +101,35 @@ npm run dist:win     # Bağımsız Windows Setup + Portable .exe (release/)
 - Ücretsiz GitHub planında özel (private) repolar için GitHub Pages desteklenmez.
 - SPA history-mode (`BrowserRouter`) projelerde `404.html` kopyası sayfayı açsa da HTTP durum kodu yine 404 döner.
 - Windows Uygulama Denetimi (WDAC) altında Rollup'ın imzasız `.node` eklentisi engellenebildiğinden `package.json` içinde resmî `@rollup/wasm-node` override'ı kullanılır.
-- Kod imzalama sertifikası olmadan yerel olarak üretilen `.exe` dosyaları imzasızdır; Windows SmartScreen ilk çalıştırmada "Ek bilgi > Yine de çalıştır" onayı isteyebilir.
+---
+
+## Windows 11 Akıllı Uygulama Denetimi ve Kod İmzalama (Code Signing)
+
+Windows 11 **Akıllı Uygulama Denetimi (Smart App Control)** açık olan bilgisayarlarda, dijital kod imzalama sertifikası (Authenticode) taşımayan yeni `.exe` kurulum dosyaları *"Akıllı Uygulama Denetimi, güvenli olmayabilecek bir uygulamayı engelledi"* uyarısıyla engellenir.
+
+### 1. Geliştirici / Yerel Kullanım (İmzasız)
+Resmî `electron.exe` ikilisi Microsoft bulut itibar sisteminde tanındığı için proje klasöründe `npm start` veya `Kurulum-Baslat.bat` ile doğrudan çalıştırabilirsiniz.
+
+### 2. Başka Bilgisayarlarda Engellenmeden Dağıtım (Resmî Kod İmzalama)
+[`.github/workflows/release.yml`](.github/workflows/release.yml) iki resmî otomatik imzalama yöntemini hazır olarak destekler (secret/variable tanımlı değilse imzasız derleme akışı bozulmadan çalışmaya devam eder):
+
+#### Seçenek A — Standart Kod İmzalama Sertifikası (`.pfx` / DigiCert, Sectigo, SSL.com)
+Repo **Settings > Secrets and variables > Actions > Secrets** altına şu iki değeri ekleyin:
+- `CSC_LINK`: `.pfx` sertifikanızın base64 metni
+- `CSC_KEY_PASSWORD`: `.pfx` sertifika parolası
+
+`CSC_LINK` tanımlı olduğunda `release.yml` otomatik olarak `-c.win.signAndEditExecutable=true` ile imzalı `Setup .exe` ve `Portable .exe` üretir.
+
+#### Seçenek B — Microsoft Azure Artifact Signing (Trusted Signing)
+Repo **Secrets** altına:
+- `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`
+
+Repo **Variables** altına:
+- `AZURE_TRUSTED_SIGNING_ENDPOINT` (örn. `https://eus.codesigning.azure.net/`)
+- `AZURE_TRUSTED_SIGNING_ACCOUNT`
+- `AZURE_TRUSTED_SIGNING_PROFILE`
+
+Bu değişkenler tanımlandığında `release.yml`, `azure/trusted-signing-action@v0.5.0` adımıyla `release/` altındaki tüm `.exe` dosyalarını SHA-256 + RFC3161 zaman damgasıyla otomatik imzalar.
+
+#### Seçenek C — Açık Kaynak Projeler İçin Ücretsiz İmzalama (SignPath Foundation)
+Herkese açık (open-source) GitHub repoları için [SignPath Foundation](https://signpath.org/) ücretsiz Authenticode kod imzalama programı sunar.
