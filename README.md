@@ -65,7 +65,7 @@ Uygulama içine **client secret gömülmez**; yalnızca `GITHUB_CLIENT_ID` kulla
 
 ## Personal Access Token (Yedek Yöntem)
 
-### Classic PAT (Önerilen Yedek)
+### Classic PAT (Önerilen Yedek) BUNU ÖRERİYORUM DAHA KOLAY
 - **Public + Private + Build projeleri:** `repo` + `workflow`
 - **Yalnızca Public + Build projeleri:** `public_repo` + `workflow`
 - **Yalnızca saf statik Public projeler:** `public_repo`
