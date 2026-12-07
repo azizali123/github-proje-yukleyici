@@ -10,9 +10,9 @@ Yerel bir proje klasörünü tek uygulamadan GitHub'a yükleyen, web arayüzü v
 
 En güncel sürümü GitHub Releases sayfasından indirin:
 
-👉 **[v1.0.3 Sürümünü İndir (Releases)](https://github.com/azizali123/github-proje-yukleyici/releases/tag/v1.0.3)**
+👉 **[En Güncel Sürümü İndir (Releases)](https://github.com/azizali123/github-proje-yukleyici/releases/latest)**
 
-- **Kurulum Sihirbazı (Önerilen):** `GitHub-Proje-Yukleyici-InnoSetup-1.0.0.exe` (Türkçe kurulum, yönetici izni gerektirmez, masaüstü kısayolu oluşturur)
+- **Kurulum Sihirbazı (Önerilen):** `GitHub-Proje-Yukleyici-Kurulum-1.0.0.exe` (Türkçe kurulum, yönetici izni gerektirmez, masaüstü kısayolu oluşturur)
 - **Kurulumsuz / Taşınabilir:** `GitHub-Proje-Yukleyici-Portable-1.0.0.exe` veya `GitHub.Proje.Yukleyici-1.0.0-win.zip`
 - **Kaynak Koddan Tek Tıkla:** Repoyu indirip **`Kurulum-Baslat.bat`** dosyasına çift tıklayın (Node.js yoksa kurulum seçeneği sunar).
 
@@ -79,7 +79,7 @@ npm start            # Uygulamayı başlat
 npm test             # 63 Vitest birim & entegrasyon testi
 npm run test:e2e     # Playwright Electron E2E testi
 npm run pack:win     # Unpacked Windows klasörü (release/win-unpacked/)
-npm run pack:inno    # Türkçe Inno Setup 6 paketi (Inno Setup 6 gerektirir)
+npm run pack:inno    # Türkçe Windows Kurulum dosyası (GitHub-Proje-Yukleyici-Kurulum-*.exe)
 npm run dist:win     # NSIS Setup + Portable + ZIP (release/)
 ```
 

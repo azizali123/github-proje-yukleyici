@@ -85,7 +85,7 @@ jobs:
           & $iscc "/DMyAppVersion=$ver" "installer\setup.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          $innoExe = "release\GitHub-Proje-Yukleyici-InnoSetup-$ver.exe"
+          $innoExe = "release\GitHub-Proje-Yukleyici-Kurulum-$ver.exe"
           if (-not (Test-Path $innoExe)) {
             throw "Inno Setup cikti dosyasi olusmadi: $innoExe"
           }
@@ -126,7 +126,7 @@ jobs:
         with:
           generate_release_notes: true
           files: |
-            release/GitHub-Proje-Yukleyici-InnoSetup-*.exe
+            release/GitHub-Proje-Yukleyici-Kurulum-*.exe
             release/GitHub-Proje-Yukleyici-Setup-*.exe
             release/GitHub-Proje-Yukleyici-Portable-*.exe
             release/*.zip
