@@ -1,0 +1,5 @@
+{
+  "name": "dist-gitignored",
+  "scripts": { "build": "vite build" },
+  "devDependencies": { "vite": "^6.0.0" }
+}

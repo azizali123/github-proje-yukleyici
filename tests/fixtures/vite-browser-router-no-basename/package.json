@@ -1,0 +1,7 @@
+{
+  "name": "vite-browser-router-no-basename",
+  "private": true,
+  "scripts": { "build": "vite build" },
+  "dependencies": { "react": "^19.0.0", "react-router-dom": "^7.0.0" },
+  "devDependencies": { "vite": "^6.0.0" }
+}

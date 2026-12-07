@@ -1,0 +1,7 @@
+# Hata Desenleri Günlüğü
+
+Çözülen her genel hata sınıfı tek satırlık desen olarak buraya işlenir ve yeni kod yazılmadan önce taranır.
+
+- Windows Uygulama Denetimi (WDAC) imzasız `.node` eklentisini (`rollup-win32-x64-msvc.node`) engellediğinde `package.json` `overrides` ile resmî `@rollup/wasm-node` kullanılmalıdır.
+- Windows AppContainer/sandbox içinde Playwright Electron E2E çalıştırırken Chromium iç içe sandbox hatası (`0x80000003`) oluşursa yalnızca test başlatma argümanlarına `--no-sandbox --disable-gpu` eklenir; uygulama `BrowserWindow` `sandbox: true` ayarı korunur.
+- Windows'ta yönetici/geliştirici modu sembolik bağ yetkisi olmadığında `electron-builder` `winCodeSign` arşivindeki macOS symlink'lerini açarken hata verir; imzasız yerel paketlemede `win.signAndEditExecutable: false` ayarlanmalıdır.

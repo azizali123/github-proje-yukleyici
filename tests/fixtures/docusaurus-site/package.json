@@ -1,0 +1,5 @@
+{
+  "name": "docusaurus-site",
+  "scripts": { "build": "docusaurus build" },
+  "dependencies": { "@docusaurus/core": "^3.7.0" }
+}

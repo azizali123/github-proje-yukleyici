@@ -1,0 +1,15 @@
+appId: com.antigravity.github-proje-yukleyici
+productName: GitHub Proje Yukleyici
+directories:
+  output: release
+files:
+  - dist/**/*
+  - package.json
+win:
+  signAndEditExecutable: false
+  target:
+    - nsis
+    - portable
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

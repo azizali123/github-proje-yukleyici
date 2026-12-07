@@ -1,0 +1,46 @@
+{
+  "name": "github-proje-yukleyici",
+  "version": "1.0.0",
+  "description": "Electron tabanlı GitHub proje yükleme ve GitHub Pages yayınlama otomasyonu",
+  "main": "dist/main/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "dev:renderer": "vite",
+    "build:main": "tsc -p tsconfig.main.json",
+    "build:renderer": "vite build",
+    "build": "npm run build:main && npm run build:renderer",
+    "typecheck": "tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.renderer.json --noEmit",
+    "start": "npm run build && electron .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:real-e2e": "tsx scripts/real-github-e2e.ts",
+    "pack:win": "npm run build && electron-builder --win --dir",
+    "dist:win": "npm run build && electron-builder --win"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "ignore": "^7.0.3",
+    "isomorphic-git": "^1.30.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.0",
+    "@types/node": "^22.13.10",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8",
+    "msw": "^2.7.3",
+    "playwright": "^1.51.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.1",
+    "vitest": "^3.0.8"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@^4.35.0"
+  }
+}

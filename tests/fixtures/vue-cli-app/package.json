@@ -1,0 +1,5 @@
+{
+  "name": "vue-cli-app",
+  "scripts": { "build": "vue-cli-service build" },
+  "devDependencies": { "@vue/cli-service": "^5.0.0" }
+}

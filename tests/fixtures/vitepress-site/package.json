@@ -1,0 +1,5 @@
+{
+  "name": "vitepress-site",
+  "scripts": { "docs:build": "vitepress build" },
+  "devDependencies": { "vitepress": "^1.6.0" }
+}

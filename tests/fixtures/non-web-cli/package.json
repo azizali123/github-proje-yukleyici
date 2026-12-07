@@ -1,0 +1,6 @@
+{
+  "name": "non-web-cli",
+  "bin": { "mycli": "./index.js" },
+  "scripts": { "build": "tsc" },
+  "dependencies": { "commander": "^13.0.0" }
+}
