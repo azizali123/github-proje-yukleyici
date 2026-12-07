@@ -12,7 +12,7 @@ Son kullanıcı bilgisayarında **Node.js, Electron, Git veya Python kurulu olma
 - **Python** hiçbir aşamada gerekmez.
 
 ### Kurulum Seçenekleri
-1. **Windows Kurulum Sihirbazı (Setup):** GitHub Releases sayfasından (veya yerel `release/` klasöründen) `GitHub-Proje-Yukleyici-Setup-1.0.0.exe` dosyasını indirip çalıştırın. Masaüstü ve Başlat Menüsü kısayolları otomatik oluşturulur.
+1. **Windows Kurulum Sihirbazı (Setup):** GitHub Releases sayfasından (veya yerel `release/` https://github.com/azizali123/github-proje-yukleyici/releases/tag/v1.0.2 klasöründen) `GitHub-Proje-Yukleyici-Setup-1.0.0.exe` dosyasını indirip çalıştırın. Masaüstü ve Başlat Menüsü kısayolları otomatik oluşturulur.
 2. **Taşınabilir Sürüm (Portable):** `GitHub-Proje-Yukleyici-Portable-1.0.0.exe` dosyasını kurulum yapmadan doğrudan çift tıklayıp çalıştırabilirsiniz.
 
 ---
