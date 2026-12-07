@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { AddressInfo } from 'node:net';
-import { extractCssAssetUrls, extractHtmlAssetUrls, resolveAssetUrl } from './asset-parser';
+import { extractCssAssetUrls, extractHtmlAssetUrls, isSameOriginUrl, resolveAssetUrl } from './asset-parser';
 
 export interface BrokenAssetRecord {
   url: string;
@@ -66,8 +66,11 @@ function resolveExactCaseFile(rootDir: string, relPath: string): string | null {
   return current;
 }
 
-function classifyProbableCause(assetRef: string, basePath: string): string {
-  if (basePath !== '/' && assetRef.startsWith('/') && !assetRef.startsWith(basePath)) {
+function classifyProbableCause(assetRef: string, basePath: string, status = 404): string {
+  if (status === 0) {
+    return 'Yerel varlık isteği ağ/yükleme hatası (HTTP 0) ile başarısız oldu.';
+  }
+  if (status === 404 && basePath !== '/' && assetRef.startsWith('/') && !assetRef.startsWith(basePath)) {
     return `Alt yol (base path) sorunu: "${assetRef}" kök-göreli yol kullanıyor, site "${basePath}" altında çalışacak. Framework base/homepage ayarını yapın.`;
   }
   return 'Dosya çıktı klasöründe bulunamadı veya büyük/küçük harf uyuşmazlığı var.';
@@ -196,13 +199,17 @@ export async function simulateLocalPages(options: {
       inApp404Detected = probe.inApp404Detected;
       loadFailed = probe.loadFailed;
       for (const reqFail of probe.failedRequests) {
+        // Ignore third-party external CDN requests (e.g. Google Fonts) so they never produce false base-path 404s
+        if (!isSameOriginUrl(reqFail.url, simulatedUrl)) {
+          continue;
+        }
         if (!brokenAssets.some((b) => b.url === reqFail.url)) {
           const pathname = new URL(reqFail.url).pathname;
           brokenAssets.push({
             url: reqFail.url,
             reference: pathname,
             status: reqFail.status,
-            probableCause: classifyProbableCause(pathname, normalizedBase)
+            probableCause: classifyProbableCause(pathname, normalizedBase, reqFail.status)
           });
         }
       }

@@ -121,4 +121,40 @@ describe('verifyLiveDeployment (mock HTTP server)', () => {
     expect(result.brokenAssets[0]!.reference).toBe('/assets/missing.js');
     expect(result.warnings.some((w) => w.includes('Derin bağlantı'))).toBe(true);
   });
+
+  it('regression: ignores cross-origin CDN (fonts.gstatic.com HTTP 0) failures and returns live', async () => {
+    const srv = await startMockServer((req, res) => {
+      const parsed = new URL(req.url ?? '/', 'http://127.0.0.1');
+      if (parsed.pathname === '/dino-run-game/') {
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        res.end('<html><body><h1>DinoRun</h1></body></html>');
+        return;
+      }
+      res.writeHead(404);
+      res.end('404');
+    });
+    closers.push(srv.close);
+
+    const result = await verifyLiveDeployment({
+      htmlUrl: `${srv.url}/dino-run-game/`,
+      getDeployPipelineState: async () => ({ ready: true, failed: false, detail: 'built' }),
+      browserCheckRunner: async () => ({
+        failedRequests: [
+          {
+            url: 'https://fonts.gstatic.com/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2',
+            status: 0
+          }
+        ],
+        consoleErrors: [],
+        loadFailed: false,
+        inApp404Detected: false
+      }),
+      backoffMs: [10],
+      maxWaitMs: 3000,
+      sleepImpl: async () => {}
+    });
+
+    expect(result.status).toBe('live');
+    expect(result.brokenAssets).toEqual([]);
+  });
 });

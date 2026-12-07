@@ -8,6 +8,7 @@ import { GitRunner } from './git-service/git-runner';
 import { registerIpcHandlers } from './ipc/handlers';
 import { logger } from './security/logger';
 import { ProjectsStore } from './store/projects-store';
+import { isSameOriginUrl } from './verifier/asset-parser';
 import { BrowserProbeResult, BrowserProbeRunner } from './verifier/local-simulator';
 
 dotenv.config();
@@ -33,15 +34,25 @@ function createElectronBrowserProbe(): BrowserProbeRunner {
     const consoleErrors: string[] = [];
     let loadFailed = false;
     let loadErrorDescription: string | undefined;
+    let closing = false;
+
+    const IGNORED_NET_ERRORS = new Set([
+      'net::ERR_ABORTED',
+      'net::ERR_CACHE_MISS',
+      'net::ERR_BLOCKED_BY_CLIENT'
+    ]);
 
     probeSession.webRequest.onCompleted((details) => {
-      if (details.statusCode >= 400) {
+      if (closing) return;
+      if (details.statusCode >= 400 && isSameOriginUrl(details.url, targetUrl)) {
         failedRequests.push({ url: details.url, status: details.statusCode });
       }
     });
 
     probeSession.webRequest.onErrorOccurred((details) => {
-      if (details.error !== 'net::ERR_ABORTED') {
+      if (closing) return;
+      if (IGNORED_NET_ERRORS.has(details.error)) return;
+      if (isSameOriginUrl(details.url, targetUrl)) {
         failedRequests.push({ url: details.url, status: 0 });
       }
     });
@@ -65,8 +76,8 @@ function createElectronBrowserProbe(): BrowserProbeRunner {
       }
     });
 
-    probeWin.webContents.on('did-fail-load', (_ev, errorCode, errorDescription) => {
-      if (errorCode !== -3) {
+    probeWin.webContents.on('did-fail-load', (_ev, errorCode, errorDescription, _validatedURL, isMainFrame) => {
+      if (isMainFrame && errorCode !== -3) {
         loadFailed = true;
         loadErrorDescription = errorDescription;
       }
@@ -101,6 +112,7 @@ function createElectronBrowserProbe(): BrowserProbeRunner {
         // Ignore evaluation error
       }
 
+      closing = true;
       return {
         failedRequests,
         consoleErrors,
@@ -109,6 +121,7 @@ function createElectronBrowserProbe(): BrowserProbeRunner {
         inApp404Detected
       };
     } catch (err) {
+      closing = true;
       return {
         failedRequests,
         consoleErrors,
@@ -117,6 +130,7 @@ function createElectronBrowserProbe(): BrowserProbeRunner {
         inApp404Detected: false
       };
     } finally {
+      closing = true;
       if (!probeWin.isDestroyed()) {
         probeWin.destroy();
       }

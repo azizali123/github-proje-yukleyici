@@ -1,4 +1,4 @@
-import { extractCssAssetUrls, extractHtmlAssetUrls, resolveAssetUrl } from './asset-parser';
+import { extractCssAssetUrls, extractHtmlAssetUrls, isSameOriginUrl, resolveAssetUrl } from './asset-parser';
 import { BrokenAssetRecord, BrowserProbeRunner } from './local-simulator';
 
 export type PagesDeployStatusBadge =
@@ -197,12 +197,20 @@ export async function verifyLiveDeployment(options: {
       consoleErrors = probe.consoleErrors;
       inApp404 = probe.inApp404Detected;
       for (const fail of probe.failedRequests) {
+        // Only same-origin (local site) failures should mark the deployment as broken;
+        // third-party CDN requests (e.g. fonts.gstatic.com HTTP 0) must not cause false live_broken.
+        if (!isSameOriginUrl(fail.url, options.htmlUrl)) {
+          continue;
+        }
         if (!brokenAssets.some((b) => b.url === fail.url)) {
           brokenAssets.push({
             url: fail.url,
             reference: fail.url,
             status: fail.status,
-            probableCause: 'Çalışma zamanı (JavaScript chunk / varlık) isteği 404 döndürdü.'
+            probableCause:
+              fail.status === 0
+                ? 'Yerel çalışma zamanı isteği ağ/yükleme hatası (HTTP 0) ile başarısız oldu.'
+                : 'Çalışma zamanı (JavaScript chunk / varlık) isteği 404 döndürdü.'
           });
         }
       }

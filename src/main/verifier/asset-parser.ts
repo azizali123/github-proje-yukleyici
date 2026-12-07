@@ -63,3 +63,11 @@ export function extractCssAssetUrls(css: string): string[] {
 export function resolveAssetUrl(assetRef: string, baseUrl: string): string {
   return new URL(assetRef, baseUrl).toString();
 }
+
+export function isSameOriginUrl(candidateUrl: string, targetUrl: string): boolean {
+  try {
+    return new URL(candidateUrl).origin === new URL(targetUrl).origin;
+  } catch {
+    return false;
+  }
+}

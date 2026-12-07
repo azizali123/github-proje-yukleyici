@@ -110,4 +110,44 @@ describe('Fixture projects & local simulation (Section 6 requirements)', () => {
     expect(sim.brokenAssets).toEqual([]);
     expect(sim.checkedAssetsCount).toBe(2); // style.css + app.js
   });
+
+  it('10. Regression: ignores third-party CDN (Google Fonts HTTP 0) failures while still catching same-origin 404s', async () => {
+    const simExternalOnly = await simulateLocalPages({
+      staticDir: path.join(FIXTURES, 'static-root'),
+      basePath: '/dino-run-game/',
+      browserCheckRunner: async () => ({
+        failedRequests: [
+          {
+            url: 'https://fonts.gstatic.com/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2',
+            status: 0
+          },
+          {
+            url: 'https://fonts.gstatic.com/s/jetbrainsmono/v24/test.woff2',
+            status: 0
+          }
+        ],
+        consoleErrors: [],
+        loadFailed: false,
+        inApp404Detected: false
+      })
+    });
+    expect(simExternalOnly.ok).toBe(true);
+    expect(simExternalOnly.brokenAssets).toEqual([]);
+
+    const simSameOrigin = await simulateLocalPages({
+      staticDir: path.join(FIXTURES, 'static-root'),
+      basePath: '/dino-run-game/',
+      browserCheckRunner: async (simUrl) => ({
+        failedRequests: [
+          { url: `${new URL(simUrl).origin}/assets/missing-chunk.js`, status: 404 }
+        ],
+        consoleErrors: [],
+        loadFailed: false,
+        inApp404Detected: false
+      })
+    });
+    expect(simSameOrigin.ok).toBe(false);
+    expect(simSameOrigin.brokenAssets.length).toBe(1);
+    expect(simSameOrigin.brokenAssets[0]!.reference).toBe('/assets/missing-chunk.js');
+  });
 });
