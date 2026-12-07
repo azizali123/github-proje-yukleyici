@@ -24,6 +24,7 @@
     "test:e2e": "playwright test",
     "test:real-e2e": "tsx scripts/real-github-e2e.ts",
     "pack:win": "npm run build && electron-builder --win --dir",
+    "pack:inno": "npm run pack:win && iscc installer/setup.iss",
     "dist:win": "npm run build && electron-builder --win",
     "dist:win:zip": "npm run build && electron-builder --win zip"
   },

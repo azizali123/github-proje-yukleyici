@@ -12,8 +12,8 @@ Son kullanıcı bilgisayarında **Node.js, Electron, Git veya Python kurulu olma
 - **Python** hiçbir aşamada gerekmez.
 
 ### Kurulum Seçenekleri
-1. **Windows Kurulum Sihirbazı (Setup):** GitHub Releases sayfasından (veya yerel `release/` https://github.com/azizali123/github-proje-yukleyici/releases/tag/v1.0.2 klasöründen) `GitHub-Proje-Yukleyici-Setup-1.0.0.exe` dosyasını indirip çalıştırın. Masaüstü ve Başlat Menüsü kısayolları otomatik oluşturulur.
-2. **Taşınabilir Sürüm (Portable):** `GitHub-Proje-Yukleyici-Portable-1.0.0.exe` dosyasını kurulum yapmadan doğrudan çift tıklayıp çalıştırabilirsiniz.
+1. **Türkçe Inno Setup 6 Kurulum Sihirbazı (Önerilen):** GitHub Releases sayfasından `GitHub-Proje-Yukleyici-InnoSetup-1.0.0.exe` dosyasını indirip çalıştırın. Yönetici izni gerektirmeden kurulur; Masaüstü ve Başlat Menüsü kısayollarını otomatik oluşturur.
+2. **NSIS Kurulum Sihirbazı / Taşınabilir Sürüm (Portable):** Alternatif olarak `GitHub-Proje-Yukleyici-Setup-1.0.0.exe`, `GitHub-Proje-Yukleyici-Portable-1.0.0.exe` veya `.zip` paketini kullanabilirsiniz.
 
 ---
 
@@ -89,6 +89,7 @@ npm run build        # main + preload + Vite renderer
 npm test             # Birim ve entegrasyon testleri (Vitest)
 npm run test:e2e     # Gerçek Electron E2E testi (Playwright)
 npm run pack:win     # Unpacked Windows klasörü (release/win-unpacked/)
+npm run pack:inno    # Türkçe Inno Setup 6 kurulum dosyası (Inno Setup 6 gerektirir)
 npm run dist:win     # Bağımsız Windows Setup + Portable .exe (release/)
 ```
 

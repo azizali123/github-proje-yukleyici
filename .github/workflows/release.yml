@@ -31,7 +31,7 @@ jobs:
           npm run build
           npm test
 
-      - name: Build Standalone Windows Setup & Portable EXE
+      - name: Build Standalone Windows Unpacked, NSIS, Portable & ZIP
         env:
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
@@ -43,7 +43,68 @@ jobs:
             npx electron-builder --win --publish never
           }
 
-      - name: Sign Windows Executables with Azure Trusted Signing (Optional)
+      - name: Sign Unpacked Inner App Executable with Azure Trusted Signing (Optional)
+        if: vars.AZURE_TRUSTED_SIGNING_ENDPOINT != '' && vars.AZURE_TRUSTED_SIGNING_ACCOUNT != '' && vars.AZURE_TRUSTED_SIGNING_PROFILE != ''
+        uses: azure/trusted-signing-action@v0.5.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ vars.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+          trusted-signing-account-name: ${{ vars.AZURE_TRUSTED_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_TRUSTED_SIGNING_PROFILE }}
+          files-folder: release/win-unpacked
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Build Inno Setup 6 Windows Installer
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          $isccCandidates = @(
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+            "C:\Program Files\Inno Setup 6\ISCC.exe"
+          )
+          $iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            $cmd = Get-Command iscc -ErrorAction SilentlyContinue
+            if ($cmd) { $iscc = $cmd.Source }
+          }
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) {
+            throw "Inno Setup 6 (ISCC.exe) bulunamadi."
+          }
+
+          $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          & $iscc "/DMyAppVersion=$ver" "installer\setup.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $innoExe = "release\GitHub-Proje-Yukleyici-InnoSetup-$ver.exe"
+          if (-not (Test-Path $innoExe)) {
+            throw "Inno Setup cikti dosyasi olusmadi: $innoExe"
+          }
+
+          if ($env:CSC_LINK -and $env:CSC_KEY_PASSWORD) {
+            $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+            if ($signtool) {
+              $pfxPath = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+              try {
+                [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:CSC_LINK))
+                & $signtool.FullName sign /f $pfxPath /p $env:CSC_KEY_PASSWORD /fd sha256 /tr http://timestamp.digicert.com /td sha256 $innoExe
+                if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              } finally {
+                Remove-Item -Force -ErrorAction SilentlyContinue $pfxPath
+              }
+            }
+          }
+
+      - name: Sign Windows Release Executables with Azure Trusted Signing (Optional)
         if: vars.AZURE_TRUSTED_SIGNING_ENDPOINT != '' && vars.AZURE_TRUSTED_SIGNING_ACCOUNT != '' && vars.AZURE_TRUSTED_SIGNING_PROFILE != ''
         uses: azure/trusted-signing-action@v0.5.0
         with:
@@ -65,6 +126,7 @@ jobs:
         with:
           generate_release_notes: true
           files: |
+            release/GitHub-Proje-Yukleyici-InnoSetup-*.exe
             release/GitHub-Proje-Yukleyici-Setup-*.exe
             release/GitHub-Proje-Yukleyici-Portable-*.exe
             release/*.zip
