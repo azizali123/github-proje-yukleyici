@@ -7,3 +7,4 @@
 - Windows'ta yönetici/geliştirici modu sembolik bağ yetkisi olmadığında `electron-builder` `winCodeSign` arşivindeki macOS symlink'lerini açarken hata verir; imzasız yerel paketlemede `win.signAndEditExecutable: false` ayarlanmalıdır.
 - Gizli `BrowserWindow` `webRequest` dinleyicisinde aynı-köken (`same-origin`) filtresi ve pencere kapanış (`teardown`) koruması yoksa üçüncü taraf CDN istekleri (örn. Google Fonts HTTP 0) yerel 404 / alt-yol hatası olarak yanlış sınıflandırılır.
 - Windows Uygulama Denetimi (WDAC) imzasız `makensis.exe` ikilisini (`spawn UNKNOWN`) engellediğinde yerel dağıtım için bağımsız `zip`/`win-unpacked` paketi, NSIS/Portable `.exe` için GitHub Actions `windows-latest` release workflow'u kullanılmalıdır.
+- Kök `.gitignore` içinde başında `/` olmadan yazılan `dist/` kuralı `tests/fixtures/**/dist/` test klasörlerini de git'ten dışlar; yalnızca kök çıktı dizini için `/dist/` kullanılmalıdır.
