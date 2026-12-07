@@ -69,5 +69,17 @@ describe('scanSecrets (working tree + git history)', () => {
     expect(historyFinding).toBeDefined();
     expect(historyFinding?.filePath).toBe('leak.txt');
     expect(historyFinding?.maskedPreview).not.toContain(leakedToken);
+
+    // Zero-system-git mode (pure JS isomorphic-git fallback) must also detect it
+    const isoRes = await scanSecrets({
+      projectDir: tmpDir,
+      includeGitHistory: true,
+      forceIsomorphic: true
+    });
+    expect(isoRes.scannedGitHistory).toBe(true);
+    expect(isoRes.hasFindings).toBe(true);
+    const isoFinding = isoRes.findings.find((f) => f.source === 'git-history' && f.filePath === 'leak.txt');
+    expect(isoFinding).toBeDefined();
+    expect(isoFinding?.maskedPreview).not.toContain(leakedToken);
   });
 });

@@ -2,6 +2,15 @@
   "name": "github-proje-yukleyici",
   "version": "1.0.0",
   "description": "Electron tabanlı GitHub proje yükleme ve GitHub Pages yayınlama otomasyonu",
+  "author": "GitHub Proje Yukleyici Contributors",
+  "license": "MIT",
+  "keywords": [
+    "electron",
+    "github",
+    "github-pages",
+    "automation",
+    "windows"
+  ],
   "main": "dist/main/index.js",
   "type": "commonjs",
   "scripts": {
@@ -15,7 +24,8 @@
     "test:e2e": "playwright test",
     "test:real-e2e": "tsx scripts/real-github-e2e.ts",
     "pack:win": "npm run build && electron-builder --win --dir",
-    "dist:win": "npm run build && electron-builder --win"
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:win:zip": "npm run build && electron-builder --win zip"
   },
   "dependencies": {
     "dotenv": "^16.4.7",

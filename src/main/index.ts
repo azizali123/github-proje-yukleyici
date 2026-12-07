@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { app, BrowserWindow, safeStorage, session } from 'electron';
@@ -11,7 +12,20 @@ import { ProjectsStore } from './store/projects-store';
 import { isSameOriginUrl } from './verifier/asset-parser';
 import { BrowserProbeResult, BrowserProbeRunner } from './verifier/local-simulator';
 
-dotenv.config();
+function loadEnvFiles(extraDir?: string): void {
+  const candidates = [
+    path.join(process.cwd(), '.env'),
+    path.join(path.dirname(process.execPath), '.env'),
+    ...(extraDir ? [path.join(extraDir, '.env')] : [])
+  ];
+  for (const envPath of candidates) {
+    if (fs.existsSync(envPath)) {
+      dotenv.config({ path: envPath, override: false });
+    }
+  }
+}
+
+loadEnvFiles();
 
 const isTestMode = process.env.GH_UPLOADER_TEST_MODE === '1' && !app.isPackaged;
 if (isTestMode && process.env.GH_UPLOADER_USER_DATA_DIR) {
@@ -200,6 +214,7 @@ async function createMainWindow(): Promise<void> {
 
 app.whenReady().then(async () => {
   const userDataDir = app.getPath('userData');
+  loadEnvFiles(userDataDir);
   const tokenStore = new TokenStore(path.join(userDataDir, 'auth.enc'), safeStorage);
   const projectsStore = new ProjectsStore(path.join(userDataDir, 'projects.json'));
 

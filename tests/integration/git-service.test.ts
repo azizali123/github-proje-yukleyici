@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { GitRunner } from '../../src/main/git-service/git-runner';
-import { runPreflight } from '../../src/main/git-service/preflight';
+import { inspectExistingGit, runPreflight } from '../../src/main/git-service/preflight';
 
 describe('GitRunner and Preflight integration', () => {
   let tmpDir: string;
@@ -71,6 +71,14 @@ describe('GitRunner and Preflight integration', () => {
     await runner.setCleanRemote(tmpDir, 'origin', 'https://github.com/user/iso-demo.git');
     const gitConfig = fs.readFileSync(path.join(tmpDir, '.git', 'config'), 'utf8');
     expect(gitConfig).toContain('https://github.com/user/iso-demo.git');
+
+    // Inspect existing git repo using pure JS isomorphic-git (no system git binary needed)
+    const info = await inspectExistingGit(tmpDir, { forceIsomorphic: true });
+    expect(info.hasGitDir).toBe(true);
+    expect(info.currentBranch).toBe('main');
+    expect(info.commitCount).toBe(1);
+    expect(info.remotes).toEqual([{ name: 'origin', url: 'https://github.com/user/iso-demo.git' }]);
+    expect(info.recentCommits[0]?.message).toBe('iso commit');
   });
 
   it('reports 50MB warning and 100MB blocking file sizes in preflight (using custom thresholds)', async () => {

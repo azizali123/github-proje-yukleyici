@@ -1,92 +1,104 @@
 # GitHub Proje Yükleyici & Pages Otomasyonu
 
-Windows için Electron + TypeScript + React tabanlı masaüstü uygulaması. Yerel bir proje klasörünü GitHub'a yükler, web arayüzü varsa doğru alt yol (`base path`) ve yapılandırma ile GitHub Pages'te yayınlar, yayın sonrası 404 korumasından geçirir ve doğrulanan tıklanabilir bağlantıyı hem uygulamada hem GitHub repo `homepage` alanında gösterir.
+Windows için Electron + TypeScript + React tabanlı **tam bağımsız** masaüstü uygulaması. Yerel bir proje klasörünü GitHub'a yükler, web arayüzü varsa doğru alt yol (`base path`) ve yapılandırma ile GitHub Pages'te yayınlar, yayın sonrası 404 korumasından geçirir, doğrulanmış tıklanabilir bağlantıyı hem GitHub repo `homepage` alanına hem (isteğinizle **"Doğrula ve README'ye Ekle"** butonuyla) `README.md` dosyasına commit eder.
 
-## Kurulum ve Geliştirme
+---
 
-### Gereksinimler
-- Windows 10/11
-- Node.js 20+ (v24 ile test edildi)
-- İsteğe bağlı: Sistem `git` (yoksa uygulama otomatik olarak `isomorphic-git` yedek motoruna geçer)
+## 1. Son Kullanıcı Kurulumu (Hiçbir Ek Program Gerekmez)
 
-### Adımlar
+Son kullanıcı bilgisayarında **Node.js, Electron, Git veya Python kurulu olması gerekmez**:
+- **Electron, Chromium ve Node.js çalışma zamanı** `.exe` paketinin içine gömülüdür.
+- **Git** kurulu değilse uygulama otomatik olarak gömülü saf JavaScript **`isomorphic-git`** motorunu kullanır (mevcut `.git` incelemesi, git geçmişi gizli bilgi taraması, `init`, dal çevirme, commit ve HTTPS push dahil).
+- **Python** hiçbir aşamada gerekmez.
+
+### Kurulum Seçenekleri
+1. **Windows Kurulum Sihirbazı (Setup):** GitHub Releases sayfasından (veya yerel `release/` klasöründen) `GitHub-Proje-Yukleyici-Setup-1.0.0.exe` dosyasını indirip çalıştırın. Masaüstü ve Başlat Menüsü kısayolları otomatik oluşturulur.
+2. **Taşınabilir Sürüm (Portable):** `GitHub-Proje-Yukleyici-Portable-1.0.0.exe` dosyasını kurulum yapmadan doğrudan çift tıklayıp çalıştırabilirsiniz.
+
+---
+
+## 2. Kaynak Koddan Tek Tıkla Kurulum (`Kurulum-Baslat.bat`)
+
+Bu repoyu kaynak kod olarak temiz bir Windows bilgisayara indirdiyseniz, proje kökündeki **`Kurulum-Baslat.bat`** dosyasına çift tıklayın:
+- Bilgisayarda Node.js yoksa Windows `winget` ile kurulum seçeneği sunar.
+- Git yoksa gömülü `isomorphic-git` hakkında bilgi verir ve isteğe bağlı Git kurulumu sunar.
+- Bağımlılıkları (Electron dahil) kurar, uygulamayı derler ve isteğinize göre doğrudan başlatır veya bağımsız `.exe` kurulum dosyalarını üretir.
+
+Manuel geliştirici komutları:
 ```powershell
 npm install
 Copy-Item .env.example .env
-# .env içine GITHUB_CLIENT_ID değerinizi yazın
 npm run build
 npm start
 ```
 
-## GitHub OAuth App Oluşturma ve Device Flow'u Etkinleştirme
+---
+
+## 3. Bu Projeyi GitHub'a Yükleme ve Otomatik Release Alma
+
+Projede hazır GitHub Actions iş akışları bulunur:
+- `.github/workflows/ci.yml`: Her `main` push / PR'da tip denetimi, derleme, 65+ Vitest testi ve Playwright Electron E2E testini çalıştırır.
+- `.github/workflows/release.yml`: `v*` etiketi push edildiğinde Windows Setup + Portable `.exe` dosyalarını otomatik derleyip **GitHub Releases**'a yükler.
+
+```powershell
+git remote add origin https://github.com/<KULLANICI_ADINIZ>/<REPO_ADINIZ>.git
+git push -u origin main
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+---
+
+## 4. GitHub OAuth App Oluşturma ve Device Flow'u Etkinleştirme
 
 Uygulama içine **client secret gömülmez**; yalnızca `GITHUB_CLIENT_ID` kullanılır.
 
 1. GitHub'da **Settings > Developer settings > OAuth Apps > New OAuth App** yolunu izleyin.
-2. **Application name** (örn. `GitHub Proje Yukleyici`), **Homepage URL** (örn. `https://github.com`) ve **Authorization callback URL** (örn. `https://github.com`) alanlarını doldurup uygulamayı oluşturun.
-3. Oluşturulan OAuth App sayfasında **Enable Device Flow** kutucuğunu işaretleyin ve **Update application** butonuna tıklayın.
-4. Sayfadaki **Client ID** değerini kopyalayıp proje kökündeki `.env` dosyasına yapıştırın:
+2. **Application name**, **Homepage URL** (`https://github.com`) ve **Authorization callback URL** (`https://github.com`) alanlarını doldurup uygulamayı oluşturun.
+3. Uygulama sayfasında **Enable Device Flow** kutucuğunu işaretleyip **Update application** butonuna tıklayın.
+4. **Client ID** değerini `.env` dosyasına yazın (paketli `.exe` kullanırken `.env` dosyasını `.exe` yanına veya `%APPDATA%\github-proje-yukleyici\.env` konumuna koyabilirsiniz):
    ```env
    GITHUB_CLIENT_ID=Ov23liXXXXXXXXXXXXXX
    ```
-5. Client Secret oluşturmanız gerekmez ve `.env` dosyasına yazılmamalıdır.
+5. OAuth App kurmak istemiyorsanız **Personal Access Token (PAT)** sekmesi ek yapılandırma olmadan doğrudan çalışır.
 
 ## Personal Access Token (Yedek Yöntem)
 
 ### Classic PAT (Önerilen Yedek)
 - **Public + Private + Build projeleri:** `repo` + `workflow`
 - **Yalnızca Public + Build projeleri:** `public_repo` + `workflow`
-- **Yalnızca saf statik (workflow gerekmeyen) Public projeler:** `public_repo`
+- **Yalnızca saf statik Public projeler:** `public_repo`
 
 ### Fine-Grained PAT (Resmî Dokümantasyon İzinleri)
-GitHub REST API dokümantasyonuna göre yeni repo oluşturma, workflow push, Pages ve Actions için:
-- **Repository access:** `All repositories` (henüz var olmayan yeni repo oluşturmak için)
+- **Repository access:** `All repositories` (yeni repo oluşturabilmek için)
 - **Administration:** `Read and write` (veya `Repository creation: Write`)
 - **Contents:** `Read and write`
-- **Workflows:** `Read and write` (`.github/workflows/pages.yml` push için)
+- **Workflows:** `Read and write`
 - **Pages:** `Read and write`
 - **Actions:** `Read and write`
 - **Deployments:** `Read-only`
 - **Metadata:** `Read-only` (otomatik)
 
-> Not: Fine-grained PAT organizasyon kısıtları veya repo oluşturma izinlerinde sorun çıkarırsa Classic PAT (`repo` + `workflow`) kullanın.
+---
 
 ## Testler ve Windows Paketleme
 
 ```powershell
-# Tip denetimi
-npm run typecheck
-
-# Derleme (main + preload + Vite renderer)
-npm run build
-
-# Birim ve entegrasyon testleri (Vitest + MSW + yerel HTTP simülatörü)
-npm test
-
-# Electron E2E testi (Playwright)
-npm run test:e2e
-
-# Windows paketleme (unpacked klasör / NSIS + Portable)
-npm run pack:win
-npm run dist:win
-
-# İsteğe bağlı: Atılabilir gerçek GitHub reposu ile uçtan uca test
-# $env:GH_TEST_TOKEN="ghp_..."; npm run test:real-e2e
+npm run typecheck    # TypeScript strict (main + renderer)
+npm run build        # main + preload + Vite renderer
+npm test             # Birim ve entegrasyon testleri (Vitest)
+npm run test:e2e     # Gerçek Electron E2E testi (Playwright)
+npm run pack:win     # Unpacked Windows klasörü (release/win-unpacked/)
+npm run dist:win     # Bağımsız Windows Setup + Portable .exe (release/)
 ```
 
 ## Kısa Mimari Özet
-- **Süreç Ayrımı:**
-  - `src/main/`: Tüm GitHub API, git (`GIT_ASKPASS` / `isomorphic-git`), dosya sistemi, `safeStorage`, proje dedektörü, yerel `/<repo>/` simülatörü, gizli `BrowserWindow` denetleyici, yayın sonrası doğrulayıcı ve Zod doğrulamalı IPC işleyicileri.
-  - `src/preload/`: `sandbox: true` uyumlu, Node bağımlılığı olmayan dar `contextBridge` API'si.
-  - `src/renderer/`: Yalnızca Türkçe React kullanıcı arayüzü; token hiçbir zaman renderer'a geçmez.
-- **Güvenlik:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, üretimde `connect-src 'none'` içeren katı CSP, `new URL()` tabanlı dış bağlantı izin listesi (`github.com`, `*.github.io` veya kullanıcı onaylı özel alan adı), token maskelemeli merkezi loglayıcı.
-- **404 Önleme (3 Katman):**
-  1. Yükleme öncesi tespit (12+ framework, `Index.html`/varlık büyük-küçük harf uyuşmazlığı, `.gitignore` çıktı denetimi, CRA `/public` koruması, SPA router `basename`, `.env` ve LFS uyarıları) + yerel `/<repo>/` simülasyonu.
-  2. Doğru Pages stratejisi (branch kaynağı yalnızca `/` veya `/docs`, branch yayınında `.nojekyll`, build projelerinde CLI/env tabanlı `base` enjeksiyonu ile GitHub Actions workflow).
-  3. Yayın sonrası doğrulama (`html_url`, workflow + deployments durumu, üstel geri çekilmeli `?t=` kontrolü, HTML/CSS + gizli `BrowserWindow` 404 taraması; yalnızca 3 koşul da sağlanınca "Yayında" rozeti ve repo `homepage` güncellemesi).
+- **Süreç Ayrımı:** `src/main/` (GitHub API, git/`isomorphic-git`, `safeStorage`, dedektör, simülatör, doğrulayıcı, Zod IPC), `src/preload/` (`sandbox: true` uyumlu dar `contextBridge`), `src/renderer/` (Türkçe React UI — token asla renderer'a geçmez).
+- **Güvenlik:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, üretimde `connect-src 'none'` katı CSP, `new URL()` dış bağlantı izin listesi (`github.com`, `*.github.io` veya kullanıcı onaylı özel alan adı), merkezi token maskeleme.
+- **404 Önleme (3 Katman):** Yükleme öncesi 12+ framework tespiti + `/<repo>/` yerel simülasyon; doğru Pages stratejisi (branch kaynağı yalnızca `/` veya `/docs`, `.nojekyll`, CLI `base` enjeksiyonu); yayın sonrası 3 koşullu doğrulama + aynı-kökenli varlık denetimi + **"Doğrula ve README'ye Ekle"** akışı.
 
 ## Bilinen Sınırlamalar
 - Ücretsiz GitHub planında özel (private) repolar için GitHub Pages desteklenmez.
-- SPA history-mode (`BrowserRouter`) projelerde `404.html` kopyası sayfayı açsa da GitHub Pages yine HTTP 404 durum kodu döndürür.
-- Windows Uygulama Denetimi (WDAC / Smart App Control) bulunan sistemlerde Rollup'ın imzasız `.node` eklentisi engellenebileceğinden `package.json` içinde resmî `@rollup/wasm-node` override'ı kullanılmaktadır.
-- Windows kod imzalama sertifikası sağlanmadığında paketlenen `.exe` imzasız olarak üretilir.
+- SPA history-mode (`BrowserRouter`) projelerde `404.html` kopyası sayfayı açsa da HTTP durum kodu yine 404 döner.
+- Windows Uygulama Denetimi (WDAC) altında Rollup'ın imzasız `.node` eklentisi engellenebildiğinden `package.json` içinde resmî `@rollup/wasm-node` override'ı kullanılır.
+- Kod imzalama sertifikası olmadan yerel olarak üretilen `.exe` dosyaları imzasızdır; Windows SmartScreen ilk çalıştırmada "Ek bilgi > Yine de çalıştır" onayı isteyebilir.

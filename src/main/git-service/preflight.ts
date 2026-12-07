@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import git from 'isomorphic-git';
 import { listCommitEligibleFiles, scanSecrets, SecretScanResult } from './secret-scanner';
 
 const execFileAsync = promisify(execFile);
@@ -67,7 +68,60 @@ export function generateGitignoreSuggestion(projectKind?: string): string {
   return [...bucket, '', ...common, ''].join('\n');
 }
 
-export async function inspectExistingGit(projectDir: string): Promise<ExistingGitInfo> {
+async function inspectExistingGitWithIsomorphic(projectDir: string): Promise<ExistingGitInfo> {
+  const currentBranch =
+    (await git.currentBranch({ fs, dir: projectDir, fullname: false }).catch(() => undefined)) ?? null;
+
+  const rawRemotes = await git.listRemotes({ fs, dir: projectDir }).catch(() => []);
+  const remotes = rawRemotes.map((r) => ({ name: r.remote, url: r.url }));
+
+  let commits: Awaited<ReturnType<typeof git.log>> = [];
+  try {
+    commits = await git.log({ fs, dir: projectDir, depth: 500 });
+  } catch {
+    commits = [];
+  }
+
+  const recentCommits = commits.slice(0, 5).map((c) => ({
+    sha: c.oid.slice(0, 7),
+    message: (c.commit.message ?? '').split(/\r?\n/)[0] ?? '',
+    date: new Date((c.commit.author?.timestamp ?? 0) * 1000).toISOString()
+  }));
+
+  let hasUncommittedChanges = false;
+  try {
+    const matrix = await git.statusMatrix({ fs, dir: projectDir });
+    hasUncommittedChanges = matrix.some(([, head, workdir, stage]) => head !== workdir || workdir !== stage);
+  } catch {
+    hasUncommittedChanges = false;
+  }
+
+  let coreIgnoreCase: boolean | null = null;
+  try {
+    const cfg = await git.getConfig({ fs, dir: projectDir, path: 'core.ignorecase' });
+    if (typeof cfg === 'boolean') coreIgnoreCase = cfg;
+    else if (typeof cfg === 'string') {
+      coreIgnoreCase = cfg.toLowerCase() === 'true' ? true : cfg.toLowerCase() === 'false' ? false : null;
+    }
+  } catch {
+    coreIgnoreCase = null;
+  }
+
+  return {
+    hasGitDir: true,
+    currentBranch,
+    remotes,
+    commitCount: commits.length,
+    recentCommits,
+    hasUncommittedChanges,
+    coreIgnoreCase
+  };
+}
+
+export async function inspectExistingGit(
+  projectDir: string,
+  options?: { forceIsomorphic?: boolean }
+): Promise<ExistingGitInfo> {
   const gitDir = path.join(projectDir, '.git');
   if (!fs.existsSync(gitDir)) {
     return {
@@ -79,6 +133,21 @@ export async function inspectExistingGit(projectDir: string): Promise<ExistingGi
       hasUncommittedChanges: false,
       coreIgnoreCase: null
     };
+  }
+
+  if (options?.forceIsomorphic) {
+    return inspectExistingGitWithIsomorphic(projectDir);
+  }
+
+  let hasSystemGit = true;
+  try {
+    await execFileAsync('git', ['--version']);
+  } catch {
+    hasSystemGit = false;
+  }
+
+  if (!hasSystemGit) {
+    return inspectExistingGitWithIsomorphic(projectDir);
   }
 
   const safeGit = async (args: string[]): Promise<string> => {

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import git from 'isomorphic-git';
 import ignore from 'ignore';
 
 const execFileAsync = promisify(execFile);
@@ -152,7 +153,79 @@ function scanTextLines(
   return findings;
 }
 
-async function scanGitHistoryWithCli(projectDir: string): Promise<SecretFinding[]> {
+async function scanGitHistoryWithIsomorphicGit(projectDir: string): Promise<SecretFinding[]> {
+  const findings: SecretFinding[] = [];
+  const seenKeys = new Set<string>();
+
+  let commits: Awaited<ReturnType<typeof git.log>> = [];
+  try {
+    commits = await git.log({ fs, dir: projectDir, depth: 100 });
+  } catch {
+    return findings;
+  }
+
+  for (const commit of commits) {
+    const shortSha = commit.oid.slice(0, 8);
+    try {
+      await git.walk({
+        fs,
+        dir: projectDir,
+        trees: [git.TREE({ ref: commit.oid })],
+        map: async (filepath, entries) => {
+          if (filepath === '.') return undefined;
+          const entry = entries?.[0];
+          if (!entry) return undefined;
+          const type = await entry.type();
+          if (type !== 'blob') return undefined;
+
+          const baseName = path.basename(filepath).toLowerCase();
+          const isEnvTemplate =
+            baseName === '.env.example' || baseName === '.env.sample' || baseName === '.env.template';
+
+          if (!isEnvTemplate) {
+            for (const fileRule of SENSITIVE_FILE_PATTERNS) {
+              if (fileRule.pattern.test(filepath)) {
+                const key = `iso-file:${shortSha}:${filepath}:${fileRule.rule}`;
+                if (!seenKeys.has(key)) {
+                  seenKeys.add(key);
+                  findings.push({
+                    source: 'git-history',
+                    filePath: filepath,
+                    rule: fileRule.rule,
+                    severity: fileRule.severity,
+                    commitSha: shortSha,
+                    maskedPreview: `Geçmiş commit (${shortSha}) içinde hassas dosya tespit edildi.`
+                  });
+                }
+              }
+            }
+          }
+
+          const rawContent = await entry.content();
+          if (!rawContent || rawContent.length > 512 * 1024) return undefined;
+          const buf = Buffer.from(rawContent);
+          if (isBinaryBuffer(buf)) return undefined;
+
+          const text = buf.toString('utf8');
+          for (const f of scanTextLines(text, filepath, 'git-history', shortSha)) {
+            const key = `iso-content:${shortSha}:${filepath}:${f.rule}`;
+            if (!seenKeys.has(key)) {
+              seenKeys.add(key);
+              findings.push(f);
+            }
+          }
+          return undefined;
+        }
+      });
+    } catch {
+      // Skip unreadable tree
+    }
+  }
+
+  return findings;
+}
+
+async function scanGitHistoryWithCli(projectDir: string): Promise<{ usedCli: boolean; findings: SecretFinding[] }> {
   const findings: SecretFinding[] = [];
   const seenKeys = new Set<string>();
 
@@ -217,18 +290,23 @@ async function scanGitHistoryWithCli(projectDir: string): Promise<SecretFinding[
         break;
       }
     }
-  } catch {
-    // Empty repo (no commits yet) or git not available
+    return { usedCli: true, findings };
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException | undefined)?.code;
+    if (code === 'ENOENT') {
+      return { usedCli: false, findings: [] };
+    }
+    // Empty repo (no commits yet)
+    return { usedCli: true, findings };
   }
-
-  return findings;
 }
 
 export async function scanSecrets(options: {
   projectDir: string;
   includeGitHistory?: boolean;
+  forceIsomorphic?: boolean;
 }): Promise<SecretScanResult> {
-  const { projectDir, includeGitHistory = true } = options;
+  const { projectDir, includeGitHistory = true, forceIsomorphic = false } = options;
   const findings: SecretFinding[] = [];
   const files = listCommitEligibleFiles(projectDir);
 
@@ -268,8 +346,16 @@ export async function scanSecrets(options: {
   let scannedGitHistory = false;
   if (includeGitHistory && fs.existsSync(path.join(projectDir, '.git'))) {
     scannedGitHistory = true;
-    const historyFindings = await scanGitHistoryWithCli(projectDir);
-    findings.push(...historyFindings);
+    if (forceIsomorphic) {
+      findings.push(...(await scanGitHistoryWithIsomorphicGit(projectDir)));
+    } else {
+      const cliRes = await scanGitHistoryWithCli(projectDir);
+      if (cliRes.usedCli) {
+        findings.push(...cliRes.findings);
+      } else {
+        findings.push(...(await scanGitHistoryWithIsomorphicGit(projectDir)));
+      }
+    }
   }
 
   return {

@@ -1,5 +1,6 @@
 appId: com.antigravity.github-proje-yukleyici
 productName: GitHub Proje Yukleyici
+asar: true
 directories:
   output: release
 files:
@@ -10,6 +11,13 @@ win:
   target:
     - nsis
     - portable
+    - zip
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: GitHub Proje Yukleyici
+  artifactName: GitHub-Proje-Yukleyici-Setup-${version}.${ext}
+portable:
+  artifactName: GitHub-Proje-Yukleyici-Portable-${version}.${ext}
