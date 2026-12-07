@@ -32,7 +32,9 @@ jobs:
           npm test
 
       - name: Build Standalone Windows Setup & Portable EXE
-        run: npm run dist:win
+        run: |
+          npm run build
+          npx electron-builder --win --publish never
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
